@@ -40,7 +40,7 @@ export default function Footer() {
 
   return (
     <footer ref={footerRef} className="border-t border-white/5 mt-24">
-      <div className="max-w-7xl mx-auto px-6 md:px-10 py-14 grid gap-10 md:grid-cols-4">
+      <div className="max-w-7xl mx-auto px-6 md:px-10 py-14 grid gap-10 md:grid-cols-2 lg:grid-cols-5">
         <div data-footer-reveal>
           <div className="flex items-center gap-3 mb-4">
             <img src={logo} alt="Altitude Kinetic Solutions" className="h-9 w-9 object-contain" />
@@ -68,6 +68,16 @@ export default function Footer() {
             <li><MagneticButton strength={0.15}><Link to="/technologies" className="text-[var(--ice)]/80 hover:text-[var(--blue-electric)] transition-colors">Technologies</Link></MagneticButton></li>
             <li><MagneticButton strength={0.15}><Link to="/talent" className="text-[var(--ice)]/80 hover:text-[var(--blue-electric)] transition-colors">Global Talent</Link></MagneticButton></li>
             <li><MagneticButton strength={0.15}><Link to="/contact" className="text-[var(--ice)]/80 hover:text-[var(--blue-electric)] transition-colors">Contact Us</Link></MagneticButton></li>
+          </ul>
+        </div>
+
+        <div data-footer-reveal>
+          <p className="font-mono text-[11px] tracking-[0.2em] uppercase text-[var(--slate)] mb-4">Legal &amp; Policy</p>
+          <ul className="space-y-2 text-sm">
+            <li><MagneticButton strength={0.15}><Link to="/terms-of-service" className="text-[var(--ice)]/80 hover:text-[var(--blue-electric)] transition-colors">Terms of Service</Link></MagneticButton></li>
+            <li><MagneticButton strength={0.15}><Link to="/privacy-policy" className="text-[var(--ice)]/80 hover:text-[var(--blue-electric)] transition-colors">Privacy Policy</Link></MagneticButton></li>
+            <li><MagneticButton strength={0.15}><Link to="/cookie-policy" className="text-[var(--ice)]/80 hover:text-[var(--blue-electric)] transition-colors">Cookie Policy</Link></MagneticButton></li>
+            <li><MagneticButton strength={0.15}><Link to="/equal-opportunity" className="text-[var(--ice)]/80 hover:text-[var(--blue-electric)] transition-colors">Equal Opportunity</Link></MagneticButton></li>
           </ul>
         </div>
 
