@@ -82,7 +82,7 @@ const policies = {
         title: 'Information We May Receive',
         paragraphs: ['The information depends on how you interact with us. It may include:'],
         cards: [
-          { title: 'Contact and business details', body: 'Name, email address, phone number, organization, and the contents of a message or service enquiry.' },
+          { title: 'Contact and business details', body: 'Name, email address, phone number, organization, subject, message, and your selected communication preferences, including any text-message opt-in.' },
           { title: 'Candidate and professional details', body: 'If you send them to us, a resume, work history, skills, qualifications, availability, and related recruitment information.' },
           { title: 'Basic technical information', body: 'Information a browser or hosting service may record to deliver, protect, and troubleshoot the website, such as device, browser, and request data.' },
         ],
@@ -94,7 +94,7 @@ const policies = {
           'Respond to messages and discuss the services you asked about.',
           'Assess candidate experience against relevant opportunities when a candidate has shared information for that purpose.',
           'Coordinate recruitment, consulting, staffing, and related business conversations.',
-          'Operate, secure, maintain, and improve this website and our communications.',
+          'Operate, secure, maintain, and improve this website and our communications, including recording and respecting your contact preferences.',
           'Meet legal obligations and protect our rights, people, and services.'
         ],
       },
@@ -104,6 +104,7 @@ const policies = {
           'We do not sell personal information collected through this website. We may share relevant information with service providers that help operate the website or handle communications, including our hosting and contact-form delivery providers, under their applicable terms and safeguards.',
           'If you ask us to consider you for a role, relevant candidate information may be shared with a prospective employer or client for that opportunity. We may also disclose information when required by law or when reasonably necessary to protect people, rights, or services.'
         ],
+        note: 'If you opt in to text messages on the contact form, we record that choice with your enquiry. The website form sends enquiries to us by email; it does not itself send text messages.',
         callout: 'We do not send candidate information to a prospective employer for a specific opportunity without a relevant recruitment purpose and appropriate authorization.',
       },
       {

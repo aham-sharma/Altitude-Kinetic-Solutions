@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from 'react'
 import emailjs from '@emailjs/browser'
 import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
+import { Link } from 'react-router-dom'
 import ContourDivider from '../components/ContourDivider.jsx'
 import TextReveal from '../components/TextReveal.jsx'
 import MagneticButton from '../components/MagneticButton.jsx'
@@ -11,7 +12,17 @@ gsap.registerPlugin(ScrollTrigger)
 const SERVICE_ID = import.meta.env.VITE_EMAILJS_SERVICE_ID
 const TEMPLATE_ID = import.meta.env.VITE_EMAILJS_TEMPLATE_ID
 const PUBLIC_KEY = import.meta.env.VITE_EMAILJS_PUBLIC_KEY
-const initialForm = { name: '', phone: '', email: '', purpose: '' }
+const initialForm = {
+  firstName: '',
+  lastName: '',
+  phone: '',
+  email: '',
+  company: '',
+  subject: '',
+  message: '',
+  termsAccepted: false,
+  smsConsent: false,
+}
 
 export default function Contact() {
   const [form, setForm] = useState(initialForm)
@@ -71,15 +82,20 @@ export default function Contact() {
     return () => ctx.revert()
   }, [])
 
-  function handleChange(e) { setForm((f) => ({ ...f, [e.target.name]: e.target.value })) }
+  function handleChange(e) {
+    const { name, value, type, checked } = e.target
+    setForm((current) => ({ ...current, [name]: type === 'checkbox' ? checked : value }))
+  }
 
   function validate() {
     const next = {}
-    if (!form.name.trim()) next.name = 'Please enter your name.'
-    if (!form.phone.trim()) next.phone = 'Please enter a contact number.'
-    else if (!/^[0-9+\-\s()]{7,20}$/.test(form.phone.trim())) next.phone = 'That number doesn\u2019t look right.'
+    if (!form.firstName.trim()) next.firstName = 'Please enter your first name.'
+    if (form.phone.trim() && !/^[0-9+\-\s()]{7,20}$/.test(form.phone.trim())) next.phone = 'That number doesn\u2019t look right.'
+    if (form.smsConsent && !form.phone.trim()) next.phone = 'Enter a phone number to opt in to text messages.'
     if (!form.email.trim()) next.email = 'Please enter an email address.'
     else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) next.email = 'Enter a valid email address.'
+    if (!form.message.trim()) next.message = 'Please tell us how we can help.'
+    if (!form.termsAccepted) next.termsAccepted = 'Please agree to the Terms of Service before sending.'
     setErrors(next)
     return Object.keys(next).length === 0
   }
@@ -90,10 +106,35 @@ export default function Contact() {
     if (!isConfigured) { setStatus('error'); return }
     setStatus('sending')
     try {
-      await emailjs.send(SERVICE_ID, TEMPLATE_ID, { name: form.name, title: form.name, from_name: form.name, email: form.email, from_email: form.email, phone_number: form.phone, purpose: form.purpose || 'Not specified', message: form.purpose || 'Not specified', to_email: 'Altitude.kinetic.Solutions@gmail.com' }, { publicKey: PUBLIC_KEY })
+      const fullName = [form.firstName.trim(), form.lastName.trim()].filter(Boolean).join(' ')
+      const enquiry = [
+        `Company: ${form.company.trim() || 'Not provided'}`,
+        `Subject: ${form.subject.trim() || 'Not provided'}`,
+        `Message: ${form.message.trim()}`,
+        `Terms of Service accepted: ${form.termsAccepted ? 'Yes' : 'No'}`,
+        `SMS consent: ${form.smsConsent ? 'Opted in' : 'Not opted in'}`,
+      ].join('\n')
+      await emailjs.send(SERVICE_ID, TEMPLATE_ID, {
+        name: fullName,
+        title: form.subject.trim() || 'Website enquiry',
+        from_name: fullName,
+        email: form.email.trim(),
+        from_email: form.email.trim(),
+        phone_number: form.phone.trim() || 'Not provided',
+        company_name: form.company.trim() || 'Not provided',
+        subject: form.subject.trim() || 'Website enquiry',
+        purpose: enquiry,
+        message: enquiry,
+        terms_accepted: form.termsAccepted ? 'Yes' : 'No',
+        sms_consent: form.smsConsent ? 'Opted in' : 'Not opted in',
+        to_email: 'Altitude.kinetic.Solutions@gmail.com',
+      }, { publicKey: PUBLIC_KEY })
       setStatus('sent')
       setForm(initialForm)
-    } catch (err) { setStatus('error'); setErrors((prev) => ({ ...prev, _api: err?.text || String(err) })) }
+    } catch (err) {
+      console.error('Contact form delivery failed:', err)
+      setStatus('error')
+    }
   }
 
   return (
@@ -110,65 +151,110 @@ export default function Contact() {
 
       <ContourDivider />
 
-      <section className="max-w-7xl mx-auto px-6 md:px-10 py-16 grid gap-14 md:grid-cols-[1.1fr_0.9fr]">
-        <form ref={formRef} onSubmit={handleSubmit} noValidate className="space-y-6">
-          <div className="form-field">
-            <label htmlFor="name" className="block font-mono text-[11px] tracking-[0.2em] uppercase text-[var(--slate)] mb-2">Name</label>
-            <input id="name" name="name" type="text" value={form.name} onChange={handleChange} placeholder="Your full name" className="w-full bg-white/[0.03] border border-white/10 rounded-sm px-4 py-3.5 text-[var(--ice)] placeholder:text-[var(--slate-dim)] focus:border-[var(--blue-electric)] outline-none transition-colors" />
-            {errors.name && <p className="mt-2 text-sm text-red-400">{errors.name}</p>}
+      <section className="max-w-7xl mx-auto px-6 md:px-10 py-12 md:py-16 grid items-start gap-6 lg:grid-cols-[0.82fr_1.18fr]">
+        <aside ref={asideRef} className="aside-card glass-card contact-info-card p-6 md:p-7">
+          <div className="flex items-center gap-3 mb-3">
+            <span className="contact-info-icon" aria-hidden="true">⌖</span>
+            <h2 className="font-display text-xl md:text-2xl font-semibold text-[var(--ice)]">Contact Information</h2>
           </div>
-          <div className="form-field">
-            <label htmlFor="phone" className="block font-mono text-[11px] tracking-[0.2em] uppercase text-[var(--slate)] mb-2">Contact number</label>
-            <input id="phone" name="phone" type="tel" value={form.phone} onChange={handleChange} placeholder="+91 98765 43210" className="w-full bg-white/[0.03] border border-white/10 rounded-sm px-4 py-3.5 text-[var(--ice)] placeholder:text-[var(--slate-dim)] focus:border-[var(--blue-electric)] outline-none transition-colors" />
-            {errors.phone && <p className="mt-2 text-sm text-red-400">{errors.phone}</p>}
-          </div>
-          <div className="form-field">
-            <label htmlFor="email" className="block font-mono text-[11px] tracking-[0.2em] uppercase text-[var(--slate)] mb-2">Email</label>
-            <input id="email" name="email" type="email" value={form.email} onChange={handleChange} placeholder="you@company.com" className="w-full bg-white/[0.03] border border-white/10 rounded-sm px-4 py-3.5 text-[var(--ice)] placeholder:text-[var(--slate-dim)] focus:border-[var(--blue-electric)] outline-none transition-colors" />
-            {errors.email && <p className="mt-2 text-sm text-red-400">{errors.email}</p>}
-          </div>
-          <div className="form-field">
-            <label htmlFor="purpose" className="block font-mono text-[11px] tracking-[0.2em] uppercase text-[var(--slate)] mb-2">How can we help? <span className="normal-case text-[var(--slate-dim)]">(optional)</span></label>
-            <textarea id="purpose" name="purpose" rows={4} value={form.purpose} onChange={handleChange} placeholder="Tell us about your project, technology needs, or talent requirements..." className="w-full bg-white/[0.03] border border-white/10 rounded-sm px-4 py-3.5 text-[var(--ice)] placeholder:text-[var(--slate-dim)] focus:border-[var(--blue-electric)] outline-none transition-colors resize-none" />
-          </div>
-          <MagneticButton strength={0.2} className="submit-btn">
-            <button type="submit" disabled={status === 'sending'} className="w-full md:w-auto font-mono text-[13px] tracking-widest uppercase px-8 py-4 rounded-sm bg-[var(--blue-electric)] text-[var(--navy-deep)] font-medium hover:bg-[var(--ice)] transition-colors disabled:opacity-60">
-              {status === 'sending' ? 'Sending…' : 'Send message'}
-            </button>
-          </MagneticButton>
-          {status === 'sent' && <p className="text-sm text-[var(--blue-electric)]">Message sent — we'll be in touch shortly.</p>}
-          {status === 'error' && !isConfigured && <p className="text-sm text-amber-400">Email delivery isn't wired up yet — add your EmailJS keys to <code className="mx-1 px-1.5 py-0.5 bg-white/5 rounded">.env</code>.</p>}
-          {status === 'error' && isConfigured && <p className="text-sm text-red-400">Something went wrong. Please try again.</p>}
-        </form>
+          <p className="text-[var(--slate)] text-sm leading-relaxed mb-7">Tell us what your team is working on. We’ll connect you with the right person and get back to you within one business day.</p>
 
-        <aside ref={asideRef} className="space-y-6">
-          <div className="aside-card glass-card">
-            <p className="font-mono text-[11px] tracking-[0.2em] uppercase text-[var(--slate)] mb-4">Direct</p>
-            <a href="mailto:Hr@altitudekinetics.com" className="block text-[var(--ice)] hover:text-[var(--blue-electric)] mb-2 break-all transition-colors">Hr@altitudekinetics.com</a>
-            <p className="text-[var(--slate)] text-sm">30 N Gould St Ste R, Sheridan, WY 82801</p>
-          </div>
-          <div className="aside-card glass-card">
-            <p className="font-mono text-[11px] tracking-[0.2em] uppercase text-[var(--slate)] mb-4">Global Presence</p>
-            <div className="space-y-3">
-              <div className="flex items-center gap-3"><span className="text-xl">🇺🇸</span><span className="text-[var(--ice)]/90 text-sm">United States</span></div>
-              <div className="flex items-center gap-3"><span className="text-xl">🇨🇦</span><span className="text-[var(--ice)]/90 text-sm">Canada</span></div>
-              <div className="flex items-center gap-3"><span className="text-xl">🇮🇳</span><span className="text-[var(--ice)]/90 text-sm">India</span></div>
+          <div className="space-y-5">
+            <div className="flex gap-3 items-start">
+              <span className="contact-info-icon contact-info-icon-blue" aria-hidden="true">✉</span>
+              <div><p className="contact-detail-label">Email address</p><a href="mailto:Hr@altitudekinetics.com" className="font-semibold text-sm text-[var(--ice)] hover:text-[var(--blue-electric)] transition-colors">Hr@altitudekinetics.com</a></div>
+            </div>
+            <div className="flex gap-3 items-start">
+              <span className="contact-info-icon contact-info-icon-violet" aria-hidden="true">⌖</span>
+              <div><p className="contact-detail-label">Corporate office</p><p className="font-semibold text-sm leading-snug text-[var(--ice)]">30 N Gould St Ste R<br />Sheridan, WY 82801</p></div>
+            </div>
+            <div className="flex gap-3 items-start">
+              <span className="contact-info-icon contact-info-icon-blue" aria-hidden="true">◷</span>
+              <div><p className="contact-detail-label">Global presence</p><p className="font-semibold text-sm text-[var(--ice)]">United States · Canada · India</p><p className="mt-1 text-xs text-[var(--slate)]">We typically reply within one business day.</p></div>
             </div>
           </div>
-          <div className="aside-card glass-card">
-            <p className="font-mono text-[11px] tracking-[0.2em] uppercase text-[var(--slate)] mb-4">Response time</p>
-            <p className="text-[var(--slate)] text-sm leading-relaxed">We reply to every message within one business day.</p>
-          </div>
-          <div className="aside-card glass-card">
-            <p className="font-mono text-[11px] tracking-[0.2em] uppercase text-[var(--slate)] mb-4">Our Services</p>
-            <div className="space-y-2 text-sm text-[var(--slate)]">
-              <p>✦ SAP Consulting & Transformation</p>
-              <p>✦ AI & Intelligent Automation</p>
-              <p>✦ Enterprise IT Consulting</p>
-              <p>✦ Technology Recruitment</p>
-            </div>
+
+          <div className="contact-services-panel mt-7">
+            <p className="contact-detail-label mb-2">How we can help</p>
+            <p className="text-sm text-[var(--ice)]/90 leading-relaxed">SAP consulting · AI solutions · Enterprise IT · Technology recruitment</p>
           </div>
         </aside>
+
+        <form ref={formRef} onSubmit={handleSubmit} noValidate className="contact-form-card glass-card p-6 md:p-8">
+          <div className="mb-6">
+            <h2 className="font-display text-2xl md:text-3xl font-semibold text-[var(--ice)]">Send Us a Message</h2>
+            <p className="mt-2 text-sm text-[var(--slate)]">Share a little about your needs and our team will be in touch.</p>
+          </div>
+
+          <div className="grid gap-x-4 gap-y-4 sm:grid-cols-2">
+            <div className="form-field">
+              <label htmlFor="firstName" className="contact-field-label">First name <span className="text-red-400">*</span></label>
+              <input id="firstName" name="firstName" type="text" autoComplete="given-name" required value={form.firstName} onChange={handleChange} placeholder="Your first name" aria-invalid={Boolean(errors.firstName)} className="contact-input" />
+              {errors.firstName && <p className="contact-field-error">{errors.firstName}</p>}
+            </div>
+            <div className="form-field">
+              <label htmlFor="lastName" className="contact-field-label">Last name</label>
+              <input id="lastName" name="lastName" type="text" autoComplete="family-name" value={form.lastName} onChange={handleChange} placeholder="Your last name" className="contact-input" />
+            </div>
+            <div className="form-field">
+              <label htmlFor="email" className="contact-field-label">Email address <span className="text-red-400">*</span></label>
+              <input id="email" name="email" type="email" autoComplete="email" required value={form.email} onChange={handleChange} placeholder="you@company.com" aria-invalid={Boolean(errors.email)} className="contact-input" />
+              {errors.email && <p className="contact-field-error">{errors.email}</p>}
+            </div>
+            <div className="form-field">
+              <label htmlFor="phone" className="contact-field-label">Phone number</label>
+              <input id="phone" name="phone" type="tel" autoComplete="tel" value={form.phone} onChange={handleChange} placeholder="+1 (555) 000-0000" aria-invalid={Boolean(errors.phone)} className="contact-input" />
+              {errors.phone && <p className="contact-field-error">{errors.phone}</p>}
+            </div>
+            <div className="form-field">
+              <label htmlFor="company" className="contact-field-label">Company name</label>
+              <input id="company" name="company" type="text" autoComplete="organization" value={form.company} onChange={handleChange} placeholder="Your organization" className="contact-input" />
+            </div>
+            <div className="form-field">
+              <label htmlFor="subject" className="contact-field-label">Subject</label>
+              <input id="subject" name="subject" type="text" value={form.subject} onChange={handleChange} placeholder="How can we help?" className="contact-input" />
+            </div>
+          </div>
+
+          <div className="form-field mt-4">
+            <label htmlFor="message" className="contact-field-label">Message <span className="text-red-400">*</span></label>
+            <textarea id="message" name="message" rows={5} required value={form.message} onChange={handleChange} placeholder="Tell us about your project, technology needs, or talent requirements..." aria-invalid={Boolean(errors.message)} className="contact-input resize-y" />
+            {errors.message && <p className="contact-field-error">{errors.message}</p>}
+          </div>
+
+          <div className="sms-consent form-field mt-5">
+            <div className="flex items-start gap-3">
+              <input id="termsAccepted" name="termsAccepted" type="checkbox" required checked={form.termsAccepted} onChange={handleChange} aria-invalid={Boolean(errors.termsAccepted)} className="sms-consent-checkbox" />
+              <label htmlFor="termsAccepted" className="text-xs leading-relaxed text-[var(--slate)]">
+                I agree to the <Link className="contact-legal-link" to="/terms-of-service">Terms of Service</Link> and acknowledge the <Link className="contact-legal-link" to="/privacy-policy">Privacy Policy</Link>.
+              </label>
+            </div>
+            {errors.termsAccepted && <p className="contact-field-error ml-7">{errors.termsAccepted}</p>}
+          </div>
+
+          <div className="sms-consent form-field mt-3">
+            <div className="flex items-start gap-3">
+              <input id="smsConsent" name="smsConsent" type="checkbox" checked={form.smsConsent} onChange={handleChange} className="sms-consent-checkbox" />
+              <label htmlFor="smsConsent" className="text-xs leading-relaxed text-[var(--slate)]">
+                I agree to receive promotional and informational text messages from Altitude Kinetic Solutions at the phone number provided. Consent is optional and is not a condition of receiving services.
+              </label>
+            </div>
+            <p className="mt-2 pl-7 text-[11px] leading-relaxed text-[var(--slate)]">
+              Message frequency may vary; message and data rates may apply. Reply STOP to opt out. Read our <Link className="contact-legal-link" to="/privacy-policy">Privacy Policy</Link> and <Link className="contact-legal-link" to="/terms-of-service">Terms of Service</Link>.
+            </p>
+          </div>
+
+          <div className="mt-6 flex flex-col items-start gap-3">
+            <MagneticButton strength={0.2} className="submit-btn">
+              <button type="submit" disabled={status === 'sending'} className="contact-submit-button">
+                {status === 'sending' ? 'Sending…' : <>Send message <span aria-hidden="true">↗</span></>}
+              </button>
+            </MagneticButton>
+            {status === 'sent' && <p className="text-sm text-[var(--blue-electric)]">Message sent — we’ll be in touch shortly.</p>}
+            {status === 'error' && !isConfigured && <p className="text-sm text-amber-400">Email delivery isn’t wired up yet — add your EmailJS keys to <code className="mx-1 px-1.5 py-0.5 bg-white/5 rounded">.env</code>.</p>}
+            {status === 'error' && isConfigured && <p role="alert" className="text-sm text-red-400">We couldn’t send your message. Please try again or <a className="contact-legal-link" href="mailto:Hr@altitudekinetics.com">email us directly</a>.</p>}
+          </div>
+        </form>
       </section>
     </div>
   )
