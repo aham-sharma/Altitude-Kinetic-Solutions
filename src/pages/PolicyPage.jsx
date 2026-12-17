@@ -104,7 +104,7 @@ const policies = {
           'We do not sell personal information collected through this website. We may share relevant information with service providers that help operate the website or handle communications, including our hosting and contact-form delivery providers, under their applicable terms and safeguards.',
           'If you ask us to consider you for a role, relevant candidate information may be shared with a prospective employer or client for that opportunity. We may also disclose information when required by law or when reasonably necessary to protect people, rights, or services.'
         ],
-        note: 'If you opt in to text messages on the contact form, we record that choice with your enquiry. The website form sends enquiries to us by email; it does not itself send text messages.',
+        note: 'The contact form sends enquiries to us by email; it does not send text messages.',
         callout: 'We do not send candidate information to a prospective employer for a specific opportunity without a relevant recruitment purpose and appropriate authorization.',
       },
       {

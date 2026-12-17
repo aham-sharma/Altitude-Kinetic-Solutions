@@ -21,7 +21,6 @@ const initialForm = {
   subject: '',
   message: '',
   termsAccepted: false,
-  smsConsent: false,
 }
 
 export default function Contact() {
@@ -91,7 +90,6 @@ export default function Contact() {
     const next = {}
     if (!form.firstName.trim()) next.firstName = 'Please enter your first name.'
     if (form.phone.trim() && !/^[0-9+\-\s()]{7,20}$/.test(form.phone.trim())) next.phone = 'That number doesn\u2019t look right.'
-    if (form.smsConsent && !form.phone.trim()) next.phone = 'Enter a phone number to opt in to text messages.'
     if (!form.email.trim()) next.email = 'Please enter an email address.'
     else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) next.email = 'Enter a valid email address.'
     if (!form.message.trim()) next.message = 'Please tell us how we can help.'
@@ -112,7 +110,6 @@ export default function Contact() {
         `Subject: ${form.subject.trim() || 'Not provided'}`,
         `Message: ${form.message.trim()}`,
         `Terms of Service accepted: ${form.termsAccepted ? 'Yes' : 'No'}`,
-        `SMS consent: ${form.smsConsent ? 'Opted in' : 'Not opted in'}`,
       ].join('\n')
       await emailjs.send(SERVICE_ID, TEMPLATE_ID, {
         name: fullName,
@@ -126,7 +123,6 @@ export default function Contact() {
         purpose: enquiry,
         message: enquiry,
         terms_accepted: form.termsAccepted ? 'Yes' : 'No',
-        sms_consent: form.smsConsent ? 'Opted in' : 'Not opted in',
         to_email: 'Altitude.kinetic.Solutions@gmail.com',
       }, { publicKey: PUBLIC_KEY })
       setStatus('sent')
@@ -222,26 +218,14 @@ export default function Contact() {
             {errors.message && <p className="contact-field-error">{errors.message}</p>}
           </div>
 
-          <div className="sms-consent form-field mt-5">
+          <div className="consent-card form-field mt-5">
             <div className="flex items-start gap-3">
-              <input id="termsAccepted" name="termsAccepted" type="checkbox" required checked={form.termsAccepted} onChange={handleChange} aria-invalid={Boolean(errors.termsAccepted)} className="sms-consent-checkbox" />
+              <input id="termsAccepted" name="termsAccepted" type="checkbox" required checked={form.termsAccepted} onChange={handleChange} aria-invalid={Boolean(errors.termsAccepted)} className="form-checkbox" />
               <label htmlFor="termsAccepted" className="text-xs leading-relaxed text-[var(--slate)]">
                 I agree to the <Link className="contact-legal-link" to="/terms-of-service">Terms of Service</Link> and acknowledge the <Link className="contact-legal-link" to="/privacy-policy">Privacy Policy</Link>.
               </label>
             </div>
             {errors.termsAccepted && <p className="contact-field-error ml-7">{errors.termsAccepted}</p>}
-          </div>
-
-          <div className="sms-consent form-field mt-3">
-            <div className="flex items-start gap-3">
-              <input id="smsConsent" name="smsConsent" type="checkbox" checked={form.smsConsent} onChange={handleChange} className="sms-consent-checkbox" />
-              <label htmlFor="smsConsent" className="text-xs leading-relaxed text-[var(--slate)]">
-                I agree to receive promotional and informational text messages from Altitude Kinetic Solutions at the phone number provided. Consent is optional and is not a condition of receiving services.
-              </label>
-            </div>
-            <p className="mt-2 pl-7 text-[11px] leading-relaxed text-[var(--slate)]">
-              Message frequency may vary; message and data rates may apply. Reply STOP to opt out. Read our <Link className="contact-legal-link" to="/privacy-policy">Privacy Policy</Link> and <Link className="contact-legal-link" to="/terms-of-service">Terms of Service</Link>.
-            </p>
           </div>
 
           <div className="mt-6 flex flex-col items-start gap-3">
